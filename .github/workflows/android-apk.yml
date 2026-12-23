@@ -1,0 +1,49 @@
+
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Extract project
+        run: |
+          mkdir app
+          unzip -q mantegh_ba_quran_flutter_v39_phone_build.zip -d app
+
+      - name: Generate Android platform
+        working-directory: app
+        run: flutter create --platforms=android --org=org.manteghbaquran .
+
+      - name: Get packages
+        working-directory: app
+        run: flutter pub get
+
+      - name: Build APK
+        working-directory: app
+        run: flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: mantegh-ba-quran-android
+          path: app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
